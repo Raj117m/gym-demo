@@ -32,6 +32,9 @@
   --big: 24px;
   --small: 6px;
   --shadow: 4px;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-num: "Space Grotesk Variable", ui-monospace, monospace;
   --card-r: var(--big) var(--small) var(--big) var(--small);
   --mini-r: 14px 4px 14px 4px;
 }

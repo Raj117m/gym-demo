@@ -1,14 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/space-grotesk";
 import Motion from "@/components/Motion";
 import TopNav from "@/components/TopNav";
 import { Toaster } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
-
-const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-display", display: "swap" });
-const body = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-body", display: "swap" });
-const num = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-num", display: "swap" });
 
 export const metadata: Metadata = {
   title: `${BRAND.name} · ${BRAND.tagline}`,
@@ -19,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#FAF6EE", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${num.variable}`}>
+    <html lang="en" >
       <body className="min-h-screen font-body">
         <TopNav />
         <main className="mx-auto max-w-[1240px] px-4 pb-24 pt-6">{children}</main>

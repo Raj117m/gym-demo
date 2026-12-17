@@ -10,7 +10,7 @@ export function receiptBlob(p: PaymentRow, profile: Profile | undefined, cycle: 
   const g = c.getContext("2d")!;
   g.scale(S, S);
   const INK = "#1f1916", CREAM = "#faf6ee", CARD = "#f0e8d8", MUTED = "#6e635b", CTA = "#c84b31", GOLD = "#e5a93b", GREEN = "#16795c";
-  const font = (w: number, s: number) => `${w} ${s}px "Plus Jakarta Sans", system-ui, sans-serif`;
+  const font = (w: number, s: number) => `${w} ${s}px "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif`;
   const text = (t: string, x: number, y: number, f: string, color = INK, align: CanvasTextAlign = "left") => {
     g.font = f; g.fillStyle = color; g.textAlign = align; g.fillText(t, x, y);
   };
