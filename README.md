@@ -4,6 +4,7 @@ A pitch demo of a gym management app. Four role views over one shared dataset, n
 
 | Role | Route | What it shows |
 | --- | --- | --- |
+| Admin (front desk) | `/admin`, `/admin/members`, `/admin/payments`, `/admin/renewals`, `/admin/attendance` | Dashboard (members, revenue, pending, expenses, net profit, renewals), member admission, payments with receipts, renewals with WhatsApp, attendance register and reports |
 | Member (Karan, 5 months in) | `/member` | Check in and out, QR check-in, month calendar of attended and missed days, today's workout with set logging and rest timer, nutrition plan, weight and progress |
 | Beginner (Riya, joined today) | `/beginner` | Starts empty. Five questions generate a training plan; five more generate a nutrition plan |
 | Trainer (Coach Vikrant, 13 clients) | `/trainer`, `/client?id=…` | Every client's attendance, adherence, plan, logged sets and weight. Message a client; build their plans |

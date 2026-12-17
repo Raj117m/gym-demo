@@ -26,11 +26,20 @@ function signupToMember(s: Signup, trainerId: string): Member {
   };
 }
 
-export function allMembers(ctx: Ctx): Member[] {
+// Seed roster plus assigned sign-ups, with the tier the seed data gave them.
+export function baseMembers(ctx: Ctx): Member[] {
   const extra = SEED_SIGNUPS.filter((s) => ctx.store.assignments[s.id]).map((s) =>
     signupToMember(s, ctx.store.assignments[s.id]),
   );
   return [...SEED_MEMBERS, ...extra];
+}
+
+// Everyone in the gym: base roster, members admitted in the app, and the package a renewal moved them to.
+export function allMembers(ctx: Ctx): Member[] {
+  return [...baseMembers(ctx), ...ctx.store.admitted].map((m) => {
+    const c = ctx.store.cycles[m.id];
+    return c && c.tier !== m.tier ? { ...m, tier: c.tier } : m;
+  });
 }
 
 export function memberById(ctx: Ctx, id: string): Member | undefined {

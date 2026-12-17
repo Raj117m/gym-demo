@@ -99,3 +99,9 @@ export function monthGrid(year: number, month: number): GridDay[][] {
   }
   return out;
 }
+
+// 12 Jan 27: short date with a two digit year, for lists that can span years.
+export function fmtDateYY(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getDate()} ${MONTHS_LONG[d.getMonth()].slice(0, 3)} ${String(d.getFullYear()).slice(2)}`;
+}

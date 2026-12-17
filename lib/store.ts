@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { NutritionPlan, TrainingPlan } from "./types";
-import type { Session } from "./seed";
+import type { Member, Session } from "./seed";
+import type { Cycle, Expense, Method, Offer, Payment, Profile, ReminderLog } from "./gym";
 import { dayKey } from "./dates";
 
 export type SetEntry = { done: boolean; load?: number };
@@ -26,7 +27,7 @@ export type Message = {
 export type WeightLog = { memberId: string; day: string; kg: number };
 
 export type Persisted = {
-  v: 2;
+  v: 3;
   sessions: Session[];
   plans: Record<string, TrainingPlan>;
   nutrition: Record<string, NutritionPlan>;
@@ -35,24 +36,47 @@ export type Persisted = {
   messages: Message[];
   assignments: Record<string, string>; // signupId -> trainerId
   reminders: string[]; // memberIds already reminded
+  // ---- gym admin ----
+  admitted: Member[]; // members admitted through the admission form
+  profiles: Record<string, Partial<Profile>>; // contact, address, medical note, id overrides
+  cycles: Record<string, Cycle>; // membership in force, set on admission and renewal
+  payments: Payment[];
+  expenses: Expense[];
+  offers: Offer[];
+  attendanceMarks: Record<string, "A">; // "memberId|day" marked absent in the register
+  reminderLog: ReminderLog[];
+  autoAlerts: boolean;
 };
 
-const KEY = "kilo-demo-v2";
+const KEY = "kilo-demo-v3";
+const OLD_KEY = "kilo-demo-v2";
 let cache: Persisted | null = null;
 const listeners = new Set<() => void>();
 
+const DEFAULT_OFFERS: Offer[] = [
+  { id: "o1", name: "Early bird: 10% off", kind: "percent", value: 10, tier: "All", until: null, active: true },
+  { id: "o2", name: "Refer a friend: ₹300 off", kind: "flat", value: 300, tier: "All", until: null, active: true },
+  { id: "o3", name: "Annual saver: ₹2,000 off", kind: "flat", value: 2000, tier: "Annual", until: null, active: true },
+  { id: "o4", name: "Winter comeback: 15% off", kind: "percent", value: 15, tier: "Quarterly", until: null, active: false },
+];
+
 function initial(): Persisted {
-  return { v: 2, sessions: [], plans: {}, nutrition: {}, logs: [], weights: [], messages: [], assignments: {}, reminders: [] };
+  return {
+    v: 3, sessions: [], plans: {}, nutrition: {}, logs: [], weights: [], messages: [], assignments: {}, reminders: [],
+    admitted: [], profiles: {}, cycles: {}, payments: [], expenses: [], offers: DEFAULT_OFFERS,
+    attendanceMarks: {}, reminderLog: [], autoAlerts: true,
+  };
 }
 
 function read(): Persisted {
   if (cache) return cache;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(KEY) ?? window.localStorage.getItem(OLD_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Persisted;
-      if (parsed && parsed.v === 2) {
-        cache = parsed;
+      const parsed = JSON.parse(raw) as Partial<Persisted>;
+      // v2 saves carry over: the new admin fields start from their defaults
+      if (parsed && (parsed.v === 3 || parsed.v === (2 as number))) {
+        cache = { ...initial(), ...parsed, v: 3 };
         return cache;
       }
     }
@@ -209,8 +233,82 @@ export function sendReminders(memberIds: string[], fromName: string, body: strin
 export function resetDemo() {
   try {
     window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem(OLD_KEY);
   } catch {
     // ignore
   }
   commit(initial());
 }
+
+// ---------- gym admin actions ----------
+export function admitMember(member: Member, profile: Profile, cycle: Cycle, payment: Omit<Payment, "id" | "receiptNo"> | null): Payment | null {
+  const s = read();
+  const full = payment ? ({ ...payment, id: uid("pay"), receiptNo: `RC-${100001 + s.payments.length}` } as Payment) : null;
+  commit({
+    ...s,
+    admitted: [...s.admitted, member],
+    profiles: { ...s.profiles, [member.id]: profile },
+    cycles: { ...s.cycles, [member.id]: cycle },
+    payments: full ? [...s.payments, full] : s.payments,
+  });
+  return full;
+}
+
+export function updateProfile(memberId: string, patch: Partial<Profile>) {
+  update((s) => ({ ...s, profiles: { ...s.profiles, [memberId]: { ...s.profiles[memberId], ...patch } } }));
+}
+
+export function addPayment(p: Omit<Payment, "id" | "receiptNo">): Payment {
+  const s = read();
+  const full: Payment = { ...p, id: uid("pay"), receiptNo: `RC-${100001 + s.payments.length}` };
+  commit({ ...s, payments: [...s.payments, full] });
+  return full;
+}
+
+export function renewMember(memberId: string, cycle: Cycle, payment: Omit<Payment, "id" | "receiptNo"> | null): Payment | null {
+  const s = read();
+  const full = payment ? ({ ...payment, id: uid("pay"), receiptNo: `RC-${100001 + s.payments.length}` } as Payment) : null;
+  commit({ ...s, cycles: { ...s.cycles, [memberId]: cycle }, payments: full ? [...s.payments, full] : s.payments });
+  return full;
+}
+
+export function addExpense(e: Omit<Expense, "id">) {
+  update((s) => ({ ...s, expenses: [...s.expenses, { ...e, id: uid("exp") }] }));
+}
+export function removeExpense(id: string) {
+  update((s) => ({ ...s, expenses: s.expenses.filter((e) => e.id !== id) }));
+}
+
+export function addOffer(o: Omit<Offer, "id">) {
+  update((s) => ({ ...s, offers: [...s.offers, { ...o, id: uid("off") }] }));
+}
+export function toggleOffer(id: string) {
+  update((s) => ({ ...s, offers: s.offers.map((o) => (o.id === id ? { ...o, active: !o.active } : o)) }));
+}
+
+// Register: present adds a visit if the member has none that day; absent hides any visit.
+export function markAttendance(memberId: string, dayTs: number, present: boolean, now: number) {
+  const key = `${memberId}|${dayKey(dayTs)}`;
+  update((s) => {
+    const marks = { ...s.attendanceMarks };
+    if (!present) {
+      marks[key] = "A";
+      return { ...s, attendanceMarks: marks, sessions: s.sessions.filter((x) => !(x.memberId === memberId && dayKey(x.checkIn) === dayKey(dayTs))) };
+    }
+    delete marks[key];
+    const today = dayKey(now) === dayKey(dayTs);
+    const at = today ? now : dayTs + 18 * 3600000;
+    const session: Session = { id: uid("reg"), memberId, checkIn: at, checkOut: today ? null : at + 3600000, source: "app" };
+    return { ...s, attendanceMarks: marks, sessions: [...s.sessions, session] };
+  });
+}
+
+export function logReminders(entries: { memberId: string; kind: ReminderLog["kind"]; auto: boolean }[]) {
+  if (!entries.length) return;
+  const at = Date.now();
+  update((s) => ({ ...s, reminderLog: [...s.reminderLog, ...entries.map((e) => ({ id: uid("rem"), at, ...e }))].slice(-300) }));
+}
+export function setAutoAlerts(on: boolean) {
+  update((s) => ({ ...s, autoAlerts: on }));
+}
+export type { Method };
