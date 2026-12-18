@@ -68,9 +68,9 @@ export default function Dashboard() {
           <h1 className="display text-[40px] sm:text-[52px]">Your gym today</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/members" className="btn btn-sm">Add member</Link>
+          <Link href="/owner/members" className="btn btn-sm">Add member</Link>
           <button className="btn btn-sm" onClick={() => setAdding(true)}>Add expense</button>
-          <Link href="/admin/payments" className="btn btn-sm btn-primary">Record payment</Link>
+          <Link href="/owner/payments" className="btn btn-sm btn-primary">Record payment</Link>
         </div>
       </header>
 
@@ -110,7 +110,7 @@ export default function Dashboard() {
         <Panel
           title="Renewals and WhatsApp reminders"
           kicker={`${due.length} member${due.length === 1 ? "" : "s"} to follow up`}
-          right={<Link href="/admin/renewals" className="btn btn-sm">Open renewals</Link>}
+          right={<Link href="/owner/renewals" className="btn btn-sm">Open renewals</Link>}
           flush
         >
           {due.length === 0 ? (
@@ -135,7 +135,7 @@ export default function Dashboard() {
         </Panel>
 
         <div className="grid content-start gap-6">
-          <Panel title="Pending payments" kicker="Owed by members" flush right={<Link href="/admin/payments" className="btn btn-sm">All payments</Link>}>
+          <Panel title="Pending payments" kicker="Owed by members" flush right={<Link href="/owner/payments" className="btn btn-sm">All payments</Link>}>
             {v.pendingCount === 0 ? (
               <p className="p-5 text-ink-2">Everyone is paid up.</p>
             ) : (

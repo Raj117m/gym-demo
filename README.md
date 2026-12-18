@@ -1,14 +1,14 @@
 # KILO — gym demo
 
-A pitch demo of a gym management app. Four role views over one shared dataset, no login.
+A pitch demo of a gym management app with two separate links.
 
-| Role | Route | What it shows |
-| --- | --- | --- |
-| Admin (front desk) | `/admin`, `/admin/members`, `/admin/payments`, `/admin/renewals`, `/admin/attendance` | Dashboard (members, revenue, pending, expenses, net profit, renewals), member admission, payments with receipts, renewals with WhatsApp, attendance register and reports |
-| Member (Karan, 5 months in) | `/member` | Check in and out, QR check-in, month calendar of attended and missed days, today's workout with set logging and rest timer, nutrition plan, weight and progress |
-| Beginner (Riya, joined today) | `/beginner` | Starts empty. Five questions generate a training plan; five more generate a nutrition plan |
-| Trainer (Coach Vikrant, 13 clients) | `/trainer`, `/client?id=…` | Every client's attendance, adherence, plan, logged sets and weight. Message a client; build their plans |
-| Owner | `/owner` | Footfall by hour, revenue, churn risk, trainer performance, renewals, sign-ups to assign |
+| Link | Route | Who | What it shows |
+| --- | --- | --- | --- |
+| Members only | `/member` | Members | Sign in with a mobile number (saved on the phone). Plan, check-in, calendar, nutrition, progress, and a Membership tab with balance, payments and receipts. A new number joins as a new member. |
+| Owner only | `/owner`, `/owner/members`, `/owner/payments`, `/owner/renewals`, `/owner/attendance`, `/owner/insights`, `/owner/trainers`, `/client?id=…` | Owner | Dashboard, admission, payments and receipts, renewals and WhatsApp, attendance, footfall and churn insights, trainers. |
+| Door QR | `/member?scan=1` | Members | Shown from the owner Door QR button. Scanning opens member login and checks the member in. |
+
+The owner link has no password in this demo. Data is stored in the browser, so the owner and member screens only share data on one device until a shared database is connected.
 
 Everything is connected: check in as Karan in one tab and the trainer and owner dashboards update live in another.
 

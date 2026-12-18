@@ -50,8 +50,8 @@ export default function ClientDetail({ id, from }: { id: string; from: "owner" |
 
   if (!ctx) return <PageSkeleton />;
 
-  const backHref = from === "owner" ? "/owner" : "/trainer";
-  const backLabel = from === "owner" ? "Back to owner dashboard" : "Back to clients";
+  const backHref = from === "owner" ? "/owner/insights" : "/owner/trainers";
+  const backLabel = from === "owner" ? "Back to insights" : "Back to clients";
   const back = (
     <div>
       <Link href={backHref} className="btn btn-sm btn-ghost">← {backLabel}</Link>

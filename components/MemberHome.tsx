@@ -12,18 +12,20 @@ import NutritionView from "./NutritionView";
 import NutritionWizard from "./NutritionWizard";
 import PlanView from "./PlanView";
 import ProgressView from "./ProgressView";
+import MemberAccount from "./MemberAccount";
 import QRSheet from "./QRSheet";
 import TrainingWizard from "./TrainingWizard";
 import WorkoutLog from "./WorkoutLog";
 import { Empty, PageSkeleton, Panel, Stat, toast } from "./ui";
 
-type TabKey = "today" | "calendar" | "plan" | "nutrition" | "progress";
+type TabKey = "today" | "calendar" | "plan" | "nutrition" | "progress" | "account";
 const TABS: { key: TabKey; label: string }[] = [
   { key: "today", label: "Today" },
   { key: "calendar", label: "Calendar" },
   { key: "plan", label: "Plan" },
   { key: "nutrition", label: "Nutrition" },
   { key: "progress", label: "Progress" },
+  { key: "account", label: "Membership" },
 ];
 
 function useSecond(active: boolean): number {
@@ -40,13 +42,13 @@ function useSecond(active: boolean): number {
 const PLAN_QUESTIONS = ["How much lifting you have done", "Days per week and minutes per session", "Your main goal", "Any joints to work around", "The equipment you will use"];
 const NUTRITION_QUESTIONS = ["Your goal", "Your diet, and anything to avoid", "Age, height and weight", "How active your day is", "How many meals you want"];
 
-export default function MemberHome({ memberId }: { memberId: "karan" | "riya" }) {
+export default function MemberHome({ memberId }: { memberId: string }) {
   const ctx = useCtx();
   if (!ctx) return <PageSkeleton />;
   return <Inner ctx={ctx} memberId={memberId} />;
 }
 
-function Inner({ ctx, memberId }: { ctx: Ctx; memberId: "karan" | "riya" }) {
+function Inner({ ctx, memberId }: { ctx: Ctx; memberId: string }) {
   const member = memberById(ctx, memberId);
   const [tab, setTab] = useState<TabKey>("today");
   const [showQR, setShowQR] = useState(false);
@@ -357,6 +359,8 @@ function Inner({ ctx, memberId }: { ctx: Ctx; memberId: "karan" | "riya" }) {
             ))}
 
           {tab === "progress" && <ProgressView ctx={ctx} member={member} />}
+
+          {tab === "account" && <MemberAccount ctx={ctx} memberId={memberId} />}
         </div>
       </div>
 
