@@ -4,7 +4,7 @@ import { admitMember, updateProfile } from "@/lib/store";
 import {
   METHODS, PACKAGES, CYCLE_DAYS, fmtPhone, newCycleFor, expiryText, type Method, type Row,
 } from "@/lib/gym";
-import { TRAINERS, type Member, type PlanTier } from "@/lib/seed";
+import type { Member, PlanTier } from "@/lib/seed";
 import { DAY, addDays, fmtDateYY, fmtDayShort, fmtINR, startOfDay } from "@/lib/dates";
 import { Empty, Initials, Modal, PageSkeleton, Panel, toast } from "../ui";
 import {
@@ -16,7 +16,7 @@ import ImportDialog from "./ImportDialog";
 type Filter = "all" | "active" | "expired";
 
 // ---------- admission form ----------
-function AdmitDialog({ a, onClose, onDone }: { a: AdminCtx; onClose: () => void; onDone: (paymentId: string | null) => void }) {
+export function AdmitDialog({ a, onClose, onDone }: { a: AdminCtx; onClose: () => void; onDone: (paymentId: string | null) => void }) {
   const { ctx, v } = a;
   const nextNo = `KG-${String(v.rows.length + 1).padStart(4, "0")}`;
   const [name, setName] = useState("");
@@ -46,7 +46,7 @@ function AdmitDialog({ a, onClose, onDone }: { a: AdminCtx; onClose: () => void;
     const member: Member = {
       id, name: name.trim(), sex, age: Math.round(Number(age)) || 25, heightCm: sex === "male" ? 172 : 160, weightKg: sex === "male" ? 70 : 58,
       tier, joinedDaysAgo: Math.max(0, Math.round((today - joinTs) / DAY)), renewsInDays: 30,
-      trainerId: TRAINERS[v.rows.length % TRAINERS.length].id, goal: "general", experience: "never", daysPerWeek: 3,
+      trainerId: "", goal: "general", experience: "never", daysPerWeek: 3,
       limitations: [], attendance: 0, hour: 18, lapsedDays: 0, persona: false, blank: true, seedNutrition: false, diet: "veg",
     };
     const p = admitMember(

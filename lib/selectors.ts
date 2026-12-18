@@ -14,6 +14,7 @@ export type Ctx = { store: Persisted; now: number };
 
 // ---------- members ----------
 export function pendingSignups(ctx: Ctx): Signup[] {
+  if (ctx.store.hideDemo) return [];
   return SEED_SIGNUPS.filter((s) => !ctx.store.assignments[s.id]);
 }
 
@@ -293,4 +294,9 @@ export function activityFeed(ctx: Ctx, members: Member[], limit = 14): FeedItem[
     if (done > 0) items.push({ ts: l.at, memberId: l.memberId, text: `logged ${done}/${l.sets.length} sets` });
   }
   return items.sort((a, b) => b.ts - a.ts).slice(0, limit);
+}
+
+// Members admitted in the app (form, sheet import or their own sign-up) who still have no trainer.
+export function unassignedMembers(ctx: Ctx): Member[] {
+  return ctx.store.admitted.filter((m) => !m.trainerId);
 }

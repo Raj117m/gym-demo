@@ -1,38 +1,35 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { addExpense, removeExpense } from "@/lib/store";
-import { EXPENSE_CATEGORIES, attendanceMap, expiryText, fmtPhone, inMonth, presentOn } from "@/lib/gym";
+import { assignTrainer, addExpense, assignSignup } from "@/lib/store";
+import { EXPENSE_CATEGORIES, expiryText, fmtPhone, inMonth, missText, pendingText } from "@/lib/gym";
 import { MONTHS_LONG, fmtDayShort, fmtINR } from "@/lib/dates";
-import { PageSkeleton, Panel, Stat, Modal, toast } from "../ui";
-import { Field, StatusTag, WaButton, dayInput, tsFromInput, useAdmin } from "./shared";
+import { daysSinceLastVisit, pendingSignups, sessionsOf, unassignedMembers } from "@/lib/selectors";
+import { TRAINERS } from "@/lib/seed";
+import { PLAN_PRICES } from "@/lib/brand";
+import { Modal, PageSkeleton, Panel, toast } from "../ui";
+import { Field, PayDialog, ReceiptDialog, RenewDialog, WaButton, dayInput, tsFromInput, useAdmin } from "./shared";
+import { AdmitDialog } from "./MembersPage";
+import ImportDialog from "./ImportDialog";
 
 function ExpenseDialog({ now, onClose }: { now: number; onClose: () => void }) {
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
-  const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(dayInput(now));
+  const [label, setLabel] = useState("");
   const [err, setErr] = useState<string | null>(null);
   function save() {
     const a = Math.round(Number(amount));
     if (!a || a <= 0) return setErr("Enter the amount spent.");
-    addExpense({ category, label: label.trim() || category, amount: a, date: tsFromInput(date, now) });
+    addExpense({ category, label: label.trim() || category, amount: a, date: tsFromInput(dayInput(now), now) });
     toast(`${fmtINR(a)} added to expenses.`);
     onClose();
   }
   return (
-    <Modal title="Add expense" kicker="Money going out" onClose={onClose} maxWidth={480}>
+    <Modal title="Add expense" kicker="Money going out" onClose={onClose} maxWidth={440}>
       <div className="grid gap-4">
-        <Field label="Category">
-          <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
-            {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </Field>
-        <Field label="What for (optional)"><input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Treadmill belt, water cans..." /></Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Amount (₹)"><input className="input" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))} /></Field>
-          <Field label="Date"><input className="input" type="date" value={date} max={dayInput(now)} onChange={(e) => setDate(e.target.value)} /></Field>
-        </div>
+        <Field label="Category"><select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>{EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+        <Field label="Amount (₹)"><input className="input" inputMode="numeric" autoFocus value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))} /></Field>
+        <Field label="What for (optional)"><input className="input" value={label} onChange={(e) => setLabel(e.target.value)} /></Field>
         {err && <p role="alert" className="font-semibold text-red">{err}</p>}
         <div className="flex gap-3"><button className="btn btn-primary" onClick={save}>Add expense</button><button className="btn btn-ghost" onClick={onClose}>Cancel</button></div>
       </div>
@@ -40,128 +37,151 @@ function ExpenseDialog({ now, onClose }: { now: number; onClose: () => void }) {
   );
 }
 
+type Dlg = null | "admit" | "pay" | "renew" | "import" | "expense";
+
 export default function Dashboard() {
   const a = useAdmin();
-  const [adding, setAdding] = useState(false);
-  const [showExp, setShowExp] = useState(false);
+  const [dlg, setDlg] = useState<Dlg>(null);
+  const [who, setWho] = useState<string | undefined>();
+  const [receiptId, setReceiptId] = useState<string | null>(null);
+  const [picks, setPicks] = useState<Record<string, string>>({});
 
-  const att = useMemo(() => (a ? attendanceMap(a.ctx, a.v.rows.map((r) => r.m)) : null), [a]);
-  if (!a || !att) return <PageSkeleton />;
+  const data = useMemo(() => {
+    if (!a) return null;
+    const { ctx, v } = a;
+    const collect = v.rows.filter((r) => r.balance > 0).sort((x, y) => y.balance - x.balance);
+    const renew = v.rows.filter((r) => (r.expired ? r.daysLeft >= -45 : r.daysLeft <= 7)).sort((x, y) => x.daysLeft - y.daysLeft);
+    const quiet = v.rows
+      .filter((r) => !r.expired)
+      .map((r) => {
+        const since = daysSinceLastVisit(ctx, sessionsOf(ctx, r.m));
+        return { r, since };
+      })
+      .filter((x) => (x.since === null ? x.r.m.joinedDaysAgo > 7 : x.since >= 7))
+      .sort((x, y) => (y.since ?? 999) - (x.since ?? 999));
+    return { collect, renew, quiet, signups: pendingSignups(ctx), fresh: unassignedMembers(ctx) };
+  }, [a]);
+
+  if (!a || !data) return <PageSkeleton />;
   const { ctx, v } = a;
-
-  const presentToday = v.rows.filter((r) => presentOn(att, r.m.id, v.today)).length;
-  const due = v.rows
-    .filter((r) => r.expired ? r.daysLeft >= -30 : r.daysLeft <= 7)
-    .sort((x, y) => x.daysLeft - y.daysLeft);
-  const topOffer = v.activeOffers[0] ?? null;
+  const { collect, renew, quiet, signups, fresh } = data;
   const monthName = MONTHS_LONG[new Date(ctx.now).getMonth()];
-  const monthExp = v.expenses.filter((e) => inMonth(e.date, ctx.now));
-  const byCat = new Map<string, number>();
-  monthExp.forEach((e) => byCat.set(e.category, (byCat.get(e.category) ?? 0) + e.amount));
+  const topOffer = v.activeOffers[0] ?? null;
+  const owed = collect.reduce((s, r) => s + r.balance, 0);
+  const renewValue = renew.reduce((s, r) => s + r.cycle.price, 0);
+  const quietValue = quiet.reduce((s, x) => s + x.r.cycle.price, 0);
   const profit = v.net >= 0;
+  const open = (d: Dlg, id?: string) => { setWho(id); setDlg(d); };
+
+  function assign(memberId: string, isSignup: boolean) {
+    const t = picks[memberId];
+    if (!t) return;
+    if (isSignup) assignSignup(memberId, t); else assignTrainer(memberId, t);
+    setPicks((p) => { const n = { ...p }; delete n[memberId]; return n; });
+    toast(`Assigned to ${TRAINERS.find((x) => x.id === t)?.name}.`);
+  }
+
+  const assignRows = [
+    ...fresh.map((m) => ({ id: m.id, name: m.name, sub: `${m.tier} · joined ${m.joinedDaysAgo === 0 ? "today" : `${m.joinedDaysAgo} days ago`}`, signup: false })),
+    ...signups.map((s) => ({ id: s.id, name: s.name, sub: `${s.tier} · ${fmtINR(PLAN_PRICES[s.tier].price)} · paid, no trainer`, signup: true })),
+  ];
 
   return (
     <div className="grid gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="kicker">Dashboard · {monthName}</div>
-          <h1 className="display text-[40px] sm:text-[52px]">Your gym today</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/owner/members" className="btn btn-sm">Add member</Link>
-          <button className="btn btn-sm" onClick={() => setAdding(true)}>Add expense</button>
-          <Link href="/owner/payments" className="btn btn-sm btn-primary">Record payment</Link>
+      <header>
+        <div className="kicker">Today · {monthName}</div>
+        <h1 className="display text-[36px] sm:text-[48px]">Money to chase</h1>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button className="btn btn-primary btn-xl" onClick={() => open("admit")}>+ Add member</button>
+          <button className="btn btn-xl" onClick={() => open("pay")}>Record payment</button>
+          <button className="btn btn-xl" onClick={() => open("import")}>Import sheet</button>
         </div>
       </header>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Key numbers">
-        <Stat label="Total members" value={v.rows.length} sub="Everyone ever admitted" />
-        <Stat label="Active members" value={v.active} tone="green" sub={`${Math.round((v.active / Math.max(1, v.rows.length)) * 100)}% of all members`} />
-        <Stat label="Expired members" value={v.expiredCount} tone="red" sub="Need a renewal" />
-        <Stat label="Today's attendance" value={presentToday} sub={`of ${v.active} active members`} />
-        <Stat label={`Revenue, ${monthName}`} value={fmtINR(v.monthRevenue)} sub={`${fmtINR(v.todayRevenue)} collected today`} />
-        <Stat label="Pending balance" value={fmtINR(v.pending)} tone={v.pending > 0 ? "red" : "green"} sub={`${v.pendingCount} member${v.pendingCount === 1 ? "" : "s"} owe money`} />
-        <Stat label={`Expenses, ${monthName}`} value={fmtINR(v.monthExpenses)} sub={<button className="underline underline-offset-2" onClick={() => setShowExp((x) => !x)}>{showExp ? "Hide" : "See"} breakdown</button>} />
-        <Stat label="Net profit" value={(profit ? "" : "-") + fmtINR(Math.abs(v.net))} tone={profit ? "green" : "red"} sub={profit ? "Revenue minus expenses" : "Spending more than collected so far"} />
-      </section>
-
-      {showExp && (
-        <Panel title={`Expenses in ${monthName}`} kicker="Where the money went" right={<button className="btn btn-sm btn-primary" onClick={() => setAdding(true)}>Add expense</button>}>
-          <div className="table-wrap">
-            <table className="log-table">
-              <thead><tr><th>Date</th><th>Category</th><th>Details</th><th className="text-right">Amount</th><th /></tr></thead>
-              <tbody>
-                {monthExp.map((e) => (
-                  <tr key={e.id}>
-                    <td>{fmtDayShort(e.date)}</td><td>{e.category}</td><td className="text-ink-2">{e.label}</td>
-                    <td className="mono text-right font-bold">{fmtINR(e.amount)}</td>
-                    <td className="text-right">
-                      {e.id.startsWith("exp-") && <button className="btn btn-sm btn-ghost" onClick={() => { removeExpense(e.id); toast("Expense removed."); }}>Remove</button>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {assignRows.length > 0 && (
+        <Panel title="New members: pick a trainer" kicker={`${assignRows.length} waiting`}>
+          <div className="grid gap-3">
+            {assignRows.map((m) => (
+              <div key={m.id} className="panel-flat flex flex-wrap items-center gap-3 p-3">
+                <div className="min-w-0 flex-1"><div className="font-bold">{m.name}</div><div className="text-[13px] text-ink-2">{m.sub}</div></div>
+                <select className="input !w-auto min-w-[180px]" aria-label={`Trainer for ${m.name}`} value={picks[m.id] ?? ""} onChange={(e) => setPicks((p) => ({ ...p, [m.id]: e.target.value }))}>
+                  <option value="">Choose trainer</option>
+                  {TRAINERS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+                <button className="btn btn-primary" disabled={!picks[m.id]} onClick={() => assign(m.id, m.signup)}>Assign</button>
+              </div>
+            ))}
           </div>
         </Panel>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <Panel
-          title="Renewals and WhatsApp reminders"
-          kicker={`${due.length} member${due.length === 1 ? "" : "s"} to follow up`}
-          right={<Link href="/owner/renewals" className="btn btn-sm">Open renewals</Link>}
-          flush
-        >
-          {due.length === 0 ? (
-            <p className="p-5 text-ink-2">Nobody is about to expire. Check back tomorrow.</p>
-          ) : (
+      <section className="grid gap-3 sm:grid-cols-3" aria-label="Money on the table">
+        <a href="#collect" className="panel panel-pad block"><div className="kicker">To collect</div><div className="display mt-1 text-[34px] text-red">{fmtINR(owed)}</div><div className="text-[13px] text-ink-2">{collect.length} member{collect.length === 1 ? " owes" : "s owe"} money</div></a>
+        <a href="#renew" className="panel panel-pad block"><div className="kicker">Renewals due</div><div className="display mt-1 text-[34px]">{fmtINR(renewValue)}</div><div className="text-[13px] text-ink-2">{renew.length} expired or ending this week</div></a>
+        <a href="#quiet" className="panel panel-pad block"><div className="kicker">Gone quiet</div><div className="display mt-1 text-[34px]">{fmtINR(quietValue)}</div><div className="text-[13px] text-ink-2">{quiet.length} paid members not seen for 7+ days</div></a>
+      </section>
+
+      <div id="collect" className="scroll-mt-24">
+        <Panel title="Collect payments" kicker={`${fmtINR(owed)} pending`} flush>
+          {collect.length === 0 ? <p className="p-5 text-ink-2">Everyone is paid up.</p> : (
             <ul className="divide-y-[1.5px] divide-dashed divide-line-strong">
-              {due.slice(0, 8).map((r) => (
+              {collect.slice(0, 10).map((r) => (
                 <li key={r.m.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold">{r.m.name} <span className="mono text-[12px] font-normal text-ink-3">{r.profile.memberNo}</span></div>
-                    <div className="text-[13px] text-ink-2">
-                      {r.cycle.tier} · {r.expired ? `expired ${fmtDayShort(r.cycle.expiry)}` : r.daysLeft === 0 ? "expires today" : `expires ${fmtDayShort(r.cycle.expiry)}`} · {fmtPhone(r.profile.phone)}
-                    </div>
-                  </div>
-                  <StatusTag r={r} />
-                  <WaButton phone={r.profile.phone} text={expiryText(r, topOffer)} kind="expiry" memberId={r.m.id} label="Remind" />
+                  <div className="min-w-0 flex-1"><div className="font-bold">{r.m.name}</div><div className="text-[13px] text-ink-2">{r.cycle.tier} · {fmtPhone(r.profile.phone)}</div></div>
+                  <b className="mono text-red">{fmtINR(r.balance)}</b>
+                  <WaButton phone={r.profile.phone} text={pendingText(r)} kind="pending" memberId={r.m.id} label="Remind" />
+                  <button className="btn btn-sm btn-primary" onClick={() => open("pay", r.m.id)}>Collect</button>
                 </li>
               ))}
             </ul>
           )}
-          {due.length > 8 && <div className="border-t-[1.5px] border-dashed border-line-strong px-5 py-3 text-[13px] text-ink-2">+{due.length - 8} more on the Renewals page</div>}
+          {collect.length > 10 && <div className="px-5 py-3 text-[13px] text-ink-2">+{collect.length - 10} more on the <Link className="underline" href="/owner/payments">Payments</Link> page</div>}
         </Panel>
-
-        <div className="grid content-start gap-6">
-          <Panel title="Pending payments" kicker="Owed by members" flush right={<Link href="/owner/payments" className="btn btn-sm">All payments</Link>}>
-            {v.pendingCount === 0 ? (
-              <p className="p-5 text-ink-2">Everyone is paid up.</p>
-            ) : (
-              <ul className="divide-y-[1.5px] divide-dashed divide-line-strong">
-                {v.rows.filter((r) => r.balance > 0).sort((x, y) => y.balance - x.balance).slice(0, 5).map((r) => (
-                  <li key={r.m.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                    <div className="min-w-0"><div className="truncate font-semibold">{r.m.name}</div><div className="text-[12px] text-ink-3">{r.cycle.tier} · {r.profile.memberNo}</div></div>
-                    <div className="mono font-bold text-red">{fmtINR(r.balance)}</div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-          <Panel title="Money this month" kicker={monthName}>
-            <div className="grid gap-2 text-[14px]">
-              <div className="flex justify-between"><span className="text-ink-2">Collected</span><b className="mono text-green">{fmtINR(v.monthRevenue)}</b></div>
-              {[...byCat.entries()].sort((x, y) => y[1] - x[1]).map(([c, n]) => (
-                <div key={c} className="flex justify-between"><span className="text-ink-2">{c}</span><span className="mono">-{fmtINR(n)}</span></div>
-              ))}
-              <hr className="rule !my-1" />
-              <div className="flex justify-between text-[16px]"><b>Net</b><b className={`mono ${profit ? "text-green" : "text-red"}`}>{profit ? "" : "-"}{fmtINR(Math.abs(v.net))}</b></div>
-            </div>
-          </Panel>
-        </div>
       </div>
-      {adding && <ExpenseDialog now={ctx.now} onClose={() => setAdding(false)} />}
+
+      <div id="renew" className="scroll-mt-24">
+        <Panel title="Renewals" kicker={`${renew.length} to follow up`} flush>
+          {renew.length === 0 ? <p className="p-5 text-ink-2">Nobody is about to expire.</p> : (
+            <ul className="divide-y-[1.5px] divide-dashed divide-line-strong">
+              {renew.slice(0, 10).map((r) => (
+                <li key={r.m.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                  <div className="min-w-0 flex-1"><div className="font-bold">{r.m.name}</div><div className="text-[13px] text-ink-2">{r.expired ? `Expired ${fmtDayShort(r.cycle.expiry)}` : r.daysLeft === 0 ? "Expires today" : `Expires ${fmtDayShort(r.cycle.expiry)} (${r.daysLeft}d)`} · {fmtPhone(r.profile.phone)}</div></div>
+                  <WaButton phone={r.profile.phone} text={expiryText(r, topOffer)} kind="expiry" memberId={r.m.id} label="Remind" />
+                  <button className="btn btn-sm btn-primary" onClick={() => open("renew", r.m.id)}>Renew</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {renew.length > 10 && <div className="px-5 py-3 text-[13px] text-ink-2">+{renew.length - 10} more on the <Link className="underline" href="/owner/renewals">Renewals</Link> page</div>}
+        </Panel>
+      </div>
+
+      <div id="quiet" className="scroll-mt-24">
+        <Panel title="Stopped coming" kicker="Paid up, not seen for 7+ days" flush>
+          {quiet.length === 0 ? <p className="p-5 text-ink-2">Everyone paid is still coming. No visits are recorded yet for new members.</p> : (
+            <ul className="divide-y-[1.5px] divide-dashed divide-line-strong">
+              {quiet.slice(0, 10).map(({ r, since }) => (
+                <li key={r.m.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                  <div className="min-w-0 flex-1"><div className="font-bold">{r.m.name}</div><div className="text-[13px] text-ink-2">{since === null ? "No visit recorded" : `Last seen ${since} days ago`} · {fmtINR(r.cycle.price)} plan · {fmtPhone(r.profile.phone)}</div></div>
+                  <WaButton phone={r.profile.phone} text={missText(r, since)} kind="offer" memberId={r.m.id} label="Message" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t-[1.5px] border-dashed border-line-strong pt-4 text-[14px]">
+        <span className="text-ink-2">{monthName}: collected <b className="mono text-green">{fmtINR(v.monthRevenue)}</b> · spent <b className="mono">{fmtINR(v.monthExpenses)}</b> · net <b className={`mono ${profit ? "text-green" : "text-red"}`}>{profit ? "" : "-"}{fmtINR(Math.abs(v.net))}</b></span>
+        <button className="btn btn-sm" onClick={() => open("expense")}>Add expense</button>
+      </div>
+
+      {dlg === "admit" && <AdmitDialog a={a} onClose={() => setDlg(null)} onDone={(pid) => { setDlg(null); if (pid) setReceiptId(pid); }} />}
+      {dlg === "import" && <ImportDialog a={a} onClose={() => setDlg(null)} />}
+      {dlg === "expense" && <ExpenseDialog now={ctx.now} onClose={() => setDlg(null)} />}
+      {dlg === "pay" && <PayDialog v={v} ctx={ctx} memberId={who} onClose={() => setDlg(null)} onSaved={(id) => { setDlg(null); setReceiptId(id); }} />}
+      {dlg === "renew" && <RenewDialog v={v} ctx={ctx} memberId={who} onClose={() => setDlg(null)} onSaved={(id) => { setDlg(null); if (id) setReceiptId(id); }} />}
+      {receiptId && <ReceiptDialog payment={v.payments.find((p) => p.id === receiptId)} v={v} onClose={() => setReceiptId(null)} />}
     </div>
   );
 }

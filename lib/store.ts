@@ -330,3 +330,8 @@ export function importMembers(items: ImportItem[], hideDemo: boolean) {
   }
   commit({ ...s, admitted: [...s.admitted, ...items.map((i) => i.member)], profiles, cycles, payments, hideDemo: hideDemo || s.hideDemo });
 }
+
+// Gives a member admitted in the app a trainer (new members start with none).
+export function assignTrainer(memberId: string, trainerId: string) {
+  update((s) => ({ ...s, admitted: s.admitted.map((m) => (m.id === memberId ? { ...m, trainerId } : m)) }));
+}

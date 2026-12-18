@@ -236,7 +236,7 @@ export function buildAdmin(ctx: Ctx): AdminView {
     })
     .sort((a, b) => b.date - a.date);
 
-  const expenses = seedExpenses(ctx.now).concat(ctx.store.expenses).sort((a, b) => b.date - a.date);
+  const expenses = (ctx.store.hideDemo ? [] : seedExpenses(ctx.now)).concat(ctx.store.expenses).sort((a, b) => b.date - a.date);
   const ms = monthStart(ctx.now);
   const monthRevenue = payments.filter((p) => p.date >= ms).reduce((a, p) => a + p.amount, 0);
   const todayRevenue = payments.filter((p) => p.date >= today).reduce((a, p) => a + p.amount, 0);
@@ -309,4 +309,8 @@ export function offerText(r: Row, o: Offer): string {
 export function receiptText(p: PaymentRow): string {
   const left = p.balanceAfter > 0 ? ` Balance pending: ${fmtINR(p.balanceAfter)}.` : " Fully paid. Thank you!";
   return `${BRAND.name} receipt ${p.receiptNo}\nMember: ${p.name} (${p.memberNo})\nPaid: ${fmtINR(p.amount)} by ${p.method} on ${fmtDayShort(p.date)}\nPackage: ${p.tier}.${left}`;
+}
+export function missText(r: Row, days: number | null): string {
+  const gap = days === null ? "a while" : `${days} days`;
+  return `Hi ${first(r.m.name)}, it has been ${gap} since we saw you at ${BRAND.name}. Everything okay? Come in this week and we will help you get back on track. Reply here if you want a plan or a timing change.`;
 }

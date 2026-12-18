@@ -1,4 +1,4 @@
-import { TRAINERS, type Member, type PlanTier } from "./seed";
+import type { Member, PlanTier } from "./seed";
 import { cleanPhone, validPhone } from "./auth";
 import type { ImportItem } from "./store";
 import { startOfDay } from "./dates";
@@ -64,7 +64,7 @@ export function parseSheet(text: string, existingPhones: Set<string>, now: numbe
     const member: Member = {
       id, name, sex, age: 25, heightCm: 172, weightKg: 70, tier,
       joinedDaysAgo: Math.max(0, Math.round((today - joinTs) / 86400000)), renewsInDays: 30,
-      trainerId: TRAINERS[(startIndex + n) % TRAINERS.length].id, goal: "general", experience: "never", daysPerWeek: 3,
+      trainerId: "", goal: "general", experience: "never", daysPerWeek: 3,
       limitations: [], attendance: 0, hour: 18, lapsedDays: 0, persona: false, blank: true, seedNutrition: false, diet: "veg",
     };
     res.items.push({

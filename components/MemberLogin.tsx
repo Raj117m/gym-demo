@@ -7,7 +7,7 @@ import { beginnerPlan } from "@/lib/beginner";
 import { cleanPhone, memberByPhone, saveSession, validPhone } from "@/lib/auth";
 import { CYCLE_DAYS, fmtPhone } from "@/lib/gym";
 import { PLAN_PRICES } from "@/lib/brand";
-import { TRAINERS, type Member } from "@/lib/seed";
+import type { Member } from "@/lib/seed";
 import { allMembers, type Ctx } from "@/lib/selectors";
 import { addDays, startOfDay } from "@/lib/dates";
 import { toast } from "./ui";
@@ -60,7 +60,7 @@ export default function MemberLogin({ ctx, scanned }: { ctx: Ctx; scanned: boole
     const rows = allMembers(ctx).length;
     const member: Member = {
       id, name: name.trim(), sex, age: 25, heightCm: sex === "male" ? 172 : 160, weightKg: sex === "male" ? 70 : 58,
-      tier: "Monthly", joinedDaysAgo: 0, renewsInDays: 30, trainerId: TRAINERS[rows % TRAINERS.length].id,
+      tier: "Monthly", joinedDaysAgo: 0, renewsInDays: 30, trainerId: "",
       goal: "general", experience: "never", daysPerWeek: 3, limitations: [], attendance: 0, hour: 18, lapsedDays: 0,
       persona: false, blank: true, seedNutrition: false, diet: "veg",
     };
