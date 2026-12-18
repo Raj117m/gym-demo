@@ -28,6 +28,7 @@ function signupToMember(s: Signup, trainerId: string): Member {
 
 // Seed roster plus assigned sign-ups, with the tier the seed data gave them.
 export function baseMembers(ctx: Ctx): Member[] {
+  if (ctx.store.hideDemo) return [];
   const extra = SEED_SIGNUPS.filter((s) => ctx.store.assignments[s.id]).map((s) =>
     signupToMember(s, ctx.store.assignments[s.id]),
   );

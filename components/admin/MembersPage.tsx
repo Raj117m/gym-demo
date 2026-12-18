@@ -11,6 +11,8 @@ import {
   Field, PayDialog, ReceiptDialog, RenewDialog, StatusTag, WaButton, dayInput, useAdmin, type AdminCtx,
 } from "./shared";
 
+import ImportDialog from "./ImportDialog";
+
 type Filter = "all" | "active" | "expired";
 
 // ---------- admission form ----------
@@ -186,6 +188,7 @@ export default function MembersPage() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [admitting, setAdmitting] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [paying, setPaying] = useState<string | null>(null);
   const [renewing, setRenewing] = useState<string | null>(null);
@@ -208,7 +211,7 @@ export default function MembersPage() {
     <div className="grid gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div><div className="kicker">Page 1 · Admission</div><h1 className="display text-[40px] sm:text-[52px]">Members</h1></div>
-        <button className="btn btn-primary" onClick={() => setAdmitting(true)}>Admit new member</button>
+        <div className="flex gap-2"><button className="btn" onClick={() => setImporting(true)}>Import sheet</button><button className="btn btn-primary" onClick={() => setAdmitting(true)}>Admit new member</button></div>
       </header>
 
       <Panel flush>
@@ -252,6 +255,7 @@ export default function MembersPage() {
         {list.length > 60 && <div className="border-t-[1.5px] border-dashed border-line-strong px-5 py-3 text-[13px] text-ink-2">Showing 60 of {list.length}. Search to narrow down.</div>}
       </Panel>
 
+      {importing && <ImportDialog a={a} onClose={() => setImporting(false)} />}
       {admitting && <AdmitDialog a={a} onClose={() => setAdmitting(false)} onDone={(pid) => { setAdmitting(false); if (pid) setReceiptId(pid); }} />}
       {openRow && !paying && !renewing && !receiptId && (
         <MemberFile a={a} row={openRow} onClose={() => setOpenId(null)} onPay={() => setPaying(openRow.m.id)} onRenew={() => setRenewing(openRow.m.id)} onReceipt={setReceiptId} />

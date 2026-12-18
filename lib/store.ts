@@ -46,6 +46,7 @@ export type Persisted = {
   attendanceMarks: Record<string, "A">; // "memberId|day" marked absent in the register
   reminderLog: ReminderLog[];
   autoAlerts: boolean;
+  hideDemo: boolean; // true once the real member sheet is imported: the made-up demo members are hidden
 };
 
 const KEY = "kilo-demo-v3";
@@ -64,7 +65,7 @@ function initial(): Persisted {
   return {
     v: 3, sessions: [], plans: {}, nutrition: {}, logs: [], weights: [], messages: [], assignments: {}, reminders: [],
     admitted: [], profiles: {}, cycles: {}, payments: [], expenses: [], offers: DEFAULT_OFFERS,
-    attendanceMarks: {}, reminderLog: [], autoAlerts: true,
+    attendanceMarks: {}, reminderLog: [], autoAlerts: true, hideDemo: false,
   };
 }
 
@@ -312,3 +313,20 @@ export function setAutoAlerts(on: boolean) {
   update((s) => ({ ...s, autoAlerts: on }));
 }
 export type { Method };
+
+export type ImportItem = { member: Member; profile: Partial<Profile>; cycle: Cycle; payment: Omit<Payment, "id" | "receiptNo"> | null };
+
+// Adds a whole sheet of members in one save. hideDemo turns off the made-up demo members.
+export function importMembers(items: ImportItem[], hideDemo: boolean) {
+  const s = read();
+  let n = s.payments.length;
+  const payments = [...s.payments];
+  const profiles = { ...s.profiles };
+  const cycles = { ...s.cycles };
+  for (const it of items) {
+    profiles[it.member.id] = it.profile;
+    cycles[it.member.id] = it.cycle;
+    if (it.payment) payments.push({ ...it.payment, id: uid("pay"), receiptNo: `RC-${100001 + n++}` });
+  }
+  commit({ ...s, admitted: [...s.admitted, ...items.map((i) => i.member)], profiles, cycles, payments, hideDemo: hideDemo || s.hideDemo });
+}
