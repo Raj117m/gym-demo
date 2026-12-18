@@ -1,8 +1,8 @@
-// The member directory is a private Google Sheet behind a small Apps Script (see apps-script/Code.gs).
+// The member directory is a Neon database on Vercel (see directory-api/).
 // The app asks it about one number at a time; it never receives the whole list.
 export const DIRECTORY_URL =
   process.env.NEXT_PUBLIC_DIRECTORY_URL ??
-  "https://script.google.com/macros/s/AKfycbyNIkRb0DlAStve3hV490RZOTSY4jKHDJ0EZ7-Qm_DbD2BvB-JzVJ_V4C0Psm6OjYYV/exec";
+  "https://kilo-directory.vercel.app/api/member";
 
 export type DirectoryRow = { name: string; phone: string; joining: string; expiry: string; duration: string; amount: string; balance: string };
 
