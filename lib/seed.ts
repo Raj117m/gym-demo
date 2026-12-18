@@ -6,12 +6,10 @@ export type PlanTier = "Monthly" | "Quarterly" | "Annual";
 
 export type Trainer = { id: string; name: string; short: string };
 export const TRAINERS: Trainer[] = [
-  { id: "vikrant", name: "Coach Vikrant Shah", short: "Vikrant" },
-  { id: "meera", name: "Coach Meera Kulkarni", short: "Meera" },
-  { id: "devansh", name: "Coach Devansh Thakur", short: "Devansh" },
-  { id: "anita", name: "Coach Anita Rao", short: "Anita" },
+  { id: "deepak", name: "Coach Deepak Dhage", short: "Deepak" },
+  { id: "bhumim", name: "Coach Bhumim Koli", short: "Bhumim" },
 ];
-export const DEMO_TRAINER_ID = "vikrant";
+export const DEMO_TRAINER_ID = "deepak";
 
 export type Member = {
   id: string;
@@ -91,13 +89,13 @@ function buildRoster(): Member[] {
 
   members.push({
     id: "karan", name: "Karan Mehta", sex: "male", age: 24, heightCm: 176, weightKg: 72,
-    tier: "Monthly", joinedDaysAgo: 150, renewsInDays: 12, trainerId: "vikrant",
+    tier: "Monthly", joinedDaysAgo: 150, renewsInDays: 12, trainerId: "deepak",
     goal: "muscle", experience: "intermediate", daysPerWeek: 4, limitations: [],
     attendance: 0.74, hour: 18, lapsedDays: 0, persona: true, blank: false, seedNutrition: false, diet: "veg",
   });
   members.push({
     id: "riya", name: "Riya Patel", sex: "female", age: 21, heightCm: 163, weightKg: 56,
-    tier: "Monthly", joinedDaysAgo: 0, renewsInDays: 30, trainerId: "vikrant",
+    tier: "Monthly", joinedDaysAgo: 0, renewsInDays: 30, trainerId: "deepak",
     goal: "general", experience: "never", daysPerWeek: 3, limitations: [],
     attendance: 0, hour: 18, lapsedDays: 0, persona: true, blank: true, seedNutrition: false, diet: "veg",
   });
@@ -119,7 +117,7 @@ function buildRoster(): Member[] {
       tier,
       joinedDaysAgo: i < 3 ? 6 + i * 4 : 25 + Math.floor(r("join") * 380),
       renewsInDays: 1 + Math.floor(r("renew") * CYCLE_DAYS[tier]),
-      trainerId: TRAINERS[i % 4].id,
+      trainerId: TRAINERS[i % TRAINERS.length].id,
       goal: pick(`${id}:goal`, GOALS),
       experience,
       daysPerWeek: pick(`${id}:days`, DAYS_OPTIONS),

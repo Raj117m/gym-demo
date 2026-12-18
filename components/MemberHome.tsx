@@ -12,6 +12,7 @@ import NutritionView from "./NutritionView";
 import NutritionWizard from "./NutritionWizard";
 import PlanView from "./PlanView";
 import ProgressView from "./ProgressView";
+import { beginnerPlan } from "@/lib/beginner";
 import MemberAccount from "./MemberAccount";
 import QRSheet from "./QRSheet";
 import TrainingWizard from "./TrainingWizard";
@@ -245,6 +246,7 @@ function Inner({ ctx, memberId }: { ctx: Ctx; memberId: string }) {
                   <button className="btn btn-primary btn-xl mt-6" onClick={() => setTrainWiz(true)}>
                     Build my plan
                   </button>
+                  <button className="btn btn-xl mt-6 ml-3" onClick={() => { savePlan(memberId, beginnerPlan(1)); setTab("plan"); toast("Beginner routine, week 1, is ready."); }}>Use the gym beginner routine</button>
                 </section>
               )}
 

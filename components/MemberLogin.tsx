@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { admitMember } from "@/lib/store";
+import { admitMember, savePlan } from "@/lib/store";
+import { beginnerPlan } from "@/lib/beginner";
 import { cleanPhone, memberByPhone, saveSession, validPhone } from "@/lib/auth";
 import { CYCLE_DAYS, fmtPhone, profileOf } from "@/lib/gym";
 import { PLAN_PRICES } from "@/lib/brand";
@@ -56,8 +57,9 @@ export default function MemberLogin({ ctx, scanned }: { ctx: Ctx; scanned: boole
       { start: today, expiry: addDays(today, CYCLE_DAYS.Monthly), tier: "Monthly", price: PLAN_PRICES.Monthly.price },
       null,
     );
+    savePlan(id, beginnerPlan(1));
     saveSession(p);
-    toast(`Welcome, ${member.name.split(" ")[0]}. The front desk will take your first payment.`);
+    toast(`Welcome, ${member.name.split(" ")[0]}. Your beginner routine is ready. The front desk will take your first payment.`);
   }
 
   return (

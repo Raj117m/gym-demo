@@ -10,6 +10,7 @@ import {
   DEMO_TRAINER_ID, TRAINERS, nutritionIntakeFor, trainingIntakeFor, type Member,
 } from "@/lib/seed";
 import { saveNutrition, savePlan } from "@/lib/store";
+import { beginnerPlan } from "@/lib/beginner";
 import { DAY, dayKey, fmtAgo, fmtDayShort, fmtDuration, fmtTime, startOfDay } from "@/lib/dates";
 import { Empty, Initials, PageSkeleton, Panel, Stat, toast } from "./ui";
 import Calendar from "./Calendar";
@@ -210,6 +211,8 @@ export default function ClientDetail({ id, from }: { id: string; from: "owner" |
           <button className="btn" onClick={() => setWizard("training")}>
             {plan ? "Change training plan" : "Build training plan"}
           </button>
+          <button className="btn" onClick={() => { savePlan(member.id, beginnerPlan(1)); toast(`Beginner routine, week 1, given to ${first}.`); }}>Beginner routine · Week 1</button>
+          <button className="btn" onClick={() => { savePlan(member.id, beginnerPlan(2)); toast(`Beginner routine, week 2 onward, given to ${first}.`); }}>Beginner routine · Week 2</button>
           <button className="btn" onClick={() => setWizard("nutrition")}>
             {nutrition ? "Change nutrition plan" : "Build nutrition plan"}
           </button>
