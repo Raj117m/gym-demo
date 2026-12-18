@@ -98,8 +98,8 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {assignRows.length > 0 && (
-        <Panel title="New members: pick a trainer" kicker={`${assignRows.length} waiting`}>
+      <Panel title="New members: pick a trainer" kicker={assignRows.length ? `${assignRows.length} waiting` : "All assigned"}>
+        {assignRows.length === 0 ? <p className="text-ink-2">Every member has a trainer. New members show up here to be assigned.</p> : (
           <div className="grid gap-3">
             {assignRows.map((m) => (
               <div key={m.id} className="panel-flat flex flex-wrap items-center gap-3 p-3">
@@ -112,8 +112,8 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
-        </Panel>
-      )}
+        )}
+      </Panel>
 
       <section className="grid gap-3 sm:grid-cols-3" aria-label="Money on the table">
         <a href="#collect" className="panel panel-pad block"><div className="kicker">To collect</div><div className="display mt-1 text-[34px] text-red">{fmtINR(owed)}</div><div className="text-[13px] text-ink-2">{collect.length} member{collect.length === 1 ? " owes" : "s owe"} money</div></a>

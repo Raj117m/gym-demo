@@ -7,12 +7,12 @@ import { fmtAgo, fmtDayShort, fmtINR } from "@/lib/dates";
 import { Empty, PageSkeleton, Panel, toast } from "../ui";
 import { Field, ReceiptDialog, RenewDialog, StatusTag, WaButton, dayInput, useAdmin } from "./shared";
 
-type Window = "expired" | "week" | "month";
+type Window = "expired" | "week" | "month" | "all";
 const DAY_MS = 86400000;
 
 export default function RenewalsPage() {
   const a = useAdmin();
-  const [win, setWin] = useState<Window>("week");
+  const [win, setWin] = useState<Window>("all");
   const [offerId, setOfferId] = useState("");
   const [renewing, setRenewing] = useState<string | null | false>(false);
   const [receiptId, setReceiptId] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export default function RenewalsPage() {
 
   const list = useMemo<Row[]>(() => {
     if (!v) return [];
-    const rows = v.rows.filter((r) => (win === "expired" ? r.expired : win === "week" ? !r.expired && r.daysLeft <= 7 : !r.expired && r.daysLeft <= 30));
+    const rows = v.rows.filter((r) => (win === "all" ? true : win === "expired" ? r.expired : win === "week" ? !r.expired && r.daysLeft <= 7 : !r.expired && r.daysLeft <= 30));
     return rows.sort((x, y) => (win === "expired" ? y.daysLeft - x.daysLeft : x.daysLeft - y.daysLeft));
   }, [v, win]);
 
@@ -64,36 +64,14 @@ export default function RenewalsPage() {
   return (
     <div className="grid gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div><div className="kicker">Page 3 · Renewals</div><h1 className="display text-[40px] sm:text-[52px]">Membership renewal</h1></div>
+        <div><div className="kicker">Renewals</div><h1 className="display text-[40px] sm:text-[52px]">Who is due to renew</h1></div>
         <button className="btn btn-primary" onClick={() => setRenewing(null)}>Renew a member</button>
       </header>
 
-      <Panel title="Automatic WhatsApp alerts" kicker="Expiry alerts" right={
-        <button className="chip" role="switch" aria-checked={ctx.store.autoAlerts} aria-pressed={ctx.store.autoAlerts} onClick={() => { setAutoAlerts(!ctx.store.autoAlerts); ran.current = false; toast(ctx.store.autoAlerts ? "Automatic alerts off." : "Automatic alerts on."); }}>
-          {ctx.store.autoAlerts ? "On" : "Off"}
-        </button>
-      }>
-        <p className="text-ink-2">
-          When this is on, every member who expires within 3 days, or lapsed in the last 7, is queued for an alert once every 3 days. This demo logs the alert here. Sending it with no tap needs a WhatsApp Business account, which is the one thing to connect when you go live. Until then, tap WhatsApp on any member below to send it yourself.
-        </p>
-        {log.length > 0 && (
-          <ul className="mt-4 grid gap-1 text-[13px]">
-            {log.map((l) => {
-              const r = v.byId.get(l.memberId);
-              return (
-                <li key={l.id} className="flex flex-wrap justify-between gap-2 border-b border-dashed border-line pb-1">
-                  <span><b>{r?.m.name ?? "Member"}</b> · {KIND[l.kind]}</span>
-                  <span className="text-ink-3">{l.auto ? "queued automatically" : "sent by you"} · {fmtAgo(l.at, ctx.now)}</span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Panel>
 
       <Panel title="Expiry list" kicker="Who needs a renewal" flush right={
         <div className="flex flex-wrap gap-2" role="group" aria-label="Expiry window">
-          {([["expired", `Expired ${counts.expired}`], ["week", `Next 7 days ${counts.week}`], ["month", `Next 30 days ${counts.month}`]] as [Window, string][]).map(([k, l]) => (
+          {([["expired", `Expired ${counts.expired}`], ["week", `Next 7 days ${counts.week}`], ["month", `Next 30 days ${counts.month}`], ["all", `Everyone ${v.rows.length}`]] as [Window, string][]).map(([k, l]) => (
             <button key={k} className="chip" aria-pressed={win === k} onClick={() => setWin(k)}>{l}</button>
           ))}
         </div>
@@ -190,6 +168,29 @@ export default function RenewalsPage() {
         </div>
       </Panel>
 
+
+      <Panel title="Automatic WhatsApp alerts" kicker="Expiry alerts" right={
+        <button className="chip" role="switch" aria-checked={ctx.store.autoAlerts} aria-pressed={ctx.store.autoAlerts} onClick={() => { setAutoAlerts(!ctx.store.autoAlerts); ran.current = false; toast(ctx.store.autoAlerts ? "Automatic alerts off." : "Automatic alerts on."); }}>
+          {ctx.store.autoAlerts ? "On" : "Off"}
+        </button>
+      }>
+        <p className="text-ink-2">
+          When this is on, every member who expires within 3 days, or lapsed in the last 7, is queued for an alert once every 3 days. This demo logs the alert here. Sending it with no tap needs a WhatsApp Business account, which is the one thing to connect when you go live. Until then, tap WhatsApp on any member below to send it yourself.
+        </p>
+        {log.length > 0 && (
+          <ul className="mt-4 grid gap-1 text-[13px]">
+            {log.map((l) => {
+              const r = v.byId.get(l.memberId);
+              return (
+                <li key={l.id} className="flex flex-wrap justify-between gap-2 border-b border-dashed border-line pb-1">
+                  <span><b>{r?.m.name ?? "Member"}</b> · {KIND[l.kind]}</span>
+                  <span className="text-ink-3">{l.auto ? "queued automatically" : "sent by you"} · {fmtAgo(l.at, ctx.now)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
       {renewing !== false && <RenewDialog v={v} ctx={ctx} memberId={renewing ?? undefined} onClose={() => setRenewing(false)} onSaved={(pid) => { setRenewing(false); if (pid) setReceiptId(pid); }} />}
       {receiptId && <ReceiptDialog payment={v.payments.find((p) => p.id === receiptId)} v={v} onClose={() => setReceiptId(null)} />}
     </div>

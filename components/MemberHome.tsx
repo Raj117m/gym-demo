@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { WEEKDAYS_LONG, WEEKDAYS_SHORT, addDays, dayKey, fmtAgo, fmtClock, fmtDayLong, fmtDuration, fmtTime, startOfDay } from "@/lib/dates";
-import { checkIn, checkOut, markMessagesRead, saveNutrition, savePlan } from "@/lib/store";
+import { MIN_STAY_MS, checkIn, checkOut, markMessagesRead, saveNutrition, savePlan } from "@/lib/store";
 import {
   adherence, currentStreak, dayInfo, groupByDay, memberById, nutritionOf, openSession, planOf, sessionForWeekday, sessionsOf, weeklyCounts,
   type Ctx,
@@ -114,6 +114,7 @@ function Inner({ ctx, memberId }: { ctx: Ctx; memberId: string }) {
   else status = next ? `Rest day. Next up: ${WEEKDAYS_LONG[next.wd]}, ${next.name}.` : "Rest day.";
 
   function doCheckOut() {
+    if (open && Date.now() - open.checkIn < MIN_STAY_MS) return;
     const dur = open ? fmtDuration(Date.now() - open.checkIn) : "";
     checkOut(memberId);
     toast(`Checked out. ${dur} in the gym.`);
@@ -138,9 +139,16 @@ function Inner({ ctx, memberId }: { ctx: Ctx; memberId: string }) {
                   {fmtClock(tick - open.checkIn)}
                 </div>
               </div>
-              <button className="btn btn-xl btn-dark !border-white" onClick={doCheckOut}>
-                Check out
-              </button>
+              {tick - open.checkIn >= MIN_STAY_MS ? (
+                <button className="btn btn-xl btn-dark !border-white" onClick={doCheckOut}>
+                  Check out
+                </button>
+              ) : (
+                <div>
+                  <button className="btn btn-xl btn-dark !border-white" disabled>Check out</button>
+                  <p className="mt-2 text-[13px] text-white">Opens in {fmtClock(MIN_STAY_MS - (tick - open.checkIn))}. A visit counts after 30 minutes.</p>
+                </div>
+              )}
             </div>
           ) : (
             <div className="mt-6 flex flex-wrap gap-3">

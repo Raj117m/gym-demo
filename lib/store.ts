@@ -145,11 +145,14 @@ export function checkIn(memberId: string) {
   });
 }
 
+// A visit counts only after 30 minutes inside, so a check in and straight out cannot log a workout.
+export const MIN_STAY_MS = 30 * 60 * 1000;
+
 export function checkOut(memberId: string) {
   update((s) => ({
     ...s,
     sessions: s.sessions.map((x) =>
-      x.memberId === memberId && x.checkOut === null ? { ...x, checkOut: Date.now() } : x,
+      x.memberId === memberId && x.checkOut === null && Date.now() - x.checkIn >= MIN_STAY_MS ? { ...x, checkOut: Date.now() } : x,
     ),
   }));
 }

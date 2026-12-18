@@ -1,5 +1,5 @@
-import TrainerDashboard from "@/components/TrainerDashboard";
+import TrainersPage from "@/components/admin/TrainersPage";
 
-export default function TrainerPage() {
-  return <TrainerDashboard />;
+export default function Page() {
+  return <TrainersPage />;
 }
