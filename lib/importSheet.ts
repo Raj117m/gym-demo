@@ -59,7 +59,7 @@ export function parseSheet(text: string, existingPhones: Set<string>, now: numbe
     const bal = money(c[6] ?? "");
     const tier: PlanTier = months <= 1 ? "Monthly" : months <= 6 ? "Quarterly" : "Annual";
     const price = paid + bal;
-    const id = `m-imp-${(startIndex + n).toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const id = validPhone(phone) ? `m-p${phone}` : `m-imp-${(startIndex + n).toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     const sex = "male";
     const member: Member = {
       id, name, sex, age: 25, heightCm: 172, weightKg: 70, tier,

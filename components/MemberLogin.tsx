@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
-import { admitMember, savePlan } from "@/lib/store";
+import { admitMember, importMembers, savePlan } from "@/lib/store";
+import { DIRECTORY_URL, lookupNumber, rowToLine } from "@/lib/directory";
+import { parseSheet } from "@/lib/importSheet";
 import { beginnerPlan } from "@/lib/beginner";
 import { cleanPhone, memberByPhone, saveSession, validPhone } from "@/lib/auth";
 import { CYCLE_DAYS, fmtPhone } from "@/lib/gym";
@@ -19,7 +21,9 @@ export default function MemberLogin({ ctx, scanned }: { ctx: Ctx; scanned: boole
   const [sex, setSex] = useState<"male" | "female">("male");
   const [err, setErr] = useState<string | null>(null);
 
-  function next(e: React.FormEvent) {
+  const [busy, setBusy] = useState(false);
+
+  async function next(e: React.FormEvent) {
     e.preventDefault();
     const p = cleanPhone(phone);
     if (!validPhone(p)) return setErr("Enter your 10 digit mobile number. It starts with 6, 7, 8 or 9.");
@@ -27,10 +31,24 @@ export default function MemberLogin({ ctx, scanned }: { ctx: Ctx; scanned: boole
     if (memberByPhone(ctx, p)) {
       saveSession(p);
       toast("Signed in. This number is saved on this phone.");
-    } else {
-      setPhone(p);
-      setStep("new");
+      return;
     }
+    if (DIRECTORY_URL) {
+      // Real gym: only numbers on the owner's member sheet get in. No self sign-up.
+      setBusy(true);
+      const row = await lookupNumber(p);
+      setBusy(false);
+      if (row === "error") return setErr("Could not reach the gym's member list. Check your internet and try again.");
+      if (!row) return setErr("This number is not a member yet. Ask the front desk to add it.");
+      const parsed = parseSheet(rowToLine(row), new Set(), ctx.now, 0, "UPI");
+      if (parsed.items.length === 0) return setErr("Your membership plan is not set up yet. Ask the front desk.");
+      importMembers(parsed.items, true);
+      saveSession(p);
+      toast(`Welcome, ${row.name.split(" ")[0]}. This number is saved on this phone.`);
+      return;
+    }
+    setPhone(p);
+    setStep("new");
   }
 
   function join(e: React.FormEvent) {
@@ -88,7 +106,7 @@ export default function MemberLogin({ ctx, scanned }: { ctx: Ctx; scanned: boole
               </div>
             </label>
             {err && <p role="alert" className="text-[14px] font-bold text-red">{err}</p>}
-            <button className="btn btn-primary btn-xl" type="submit">Continue</button>
+            <button className="btn btn-primary btn-xl" type="submit" disabled={busy}>{busy ? "Checking" : "Continue"}</button>
           </form>
         ) : (
           <form onSubmit={join} className="mt-5 grid gap-4">
