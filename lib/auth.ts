@@ -7,7 +7,8 @@ import { profileOf } from "./gym";
 
 // Member sign-in is a mobile number saved on this device. The number is matched
 // against the contact number on each member's file, so the owner's records are the source of truth.
-const KEY = "kilo-session-v1";
+// v2 drops the sign-ins saved while testing, on every phone that opens this version.
+const KEY = "kilo-session-v2";
 const listeners = new Set<() => void>();
 
 export const cleanPhone = (s: string) => s.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "").slice(0, 10);

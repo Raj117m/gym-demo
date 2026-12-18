@@ -3,10 +3,10 @@ import { useState } from "react";
 import { admitMember, savePlan } from "@/lib/store";
 import { beginnerPlan } from "@/lib/beginner";
 import { cleanPhone, memberByPhone, saveSession, validPhone } from "@/lib/auth";
-import { CYCLE_DAYS, fmtPhone, profileOf } from "@/lib/gym";
+import { CYCLE_DAYS, fmtPhone } from "@/lib/gym";
 import { PLAN_PRICES } from "@/lib/brand";
 import { TRAINERS, type Member } from "@/lib/seed";
-import { allMembers, memberById, type Ctx } from "@/lib/selectors";
+import { allMembers, type Ctx } from "@/lib/selectors";
 import { addDays, startOfDay } from "@/lib/dates";
 import { toast } from "./ui";
 
@@ -18,11 +18,6 @@ export default function MemberLogin({ ctx, scanned }: { ctx: Ctx; scanned: boole
   const [name, setName] = useState("");
   const [sex, setSex] = useState<"male" | "female">("male");
   const [err, setErr] = useState<string | null>(null);
-
-  const demo = ["karan", "riya"]
-    .map((id) => memberById(ctx, id))
-    .filter((m): m is Member => !!m)
-    .map((m) => ({ name: m.name.split(" ")[0], note: m.blank ? "new, no plan yet" : "regular member", phone: profileOf(ctx, m).phone }));
 
   function next(e: React.FormEvent) {
     e.preventDefault();
@@ -112,20 +107,6 @@ export default function MemberLogin({ ctx, scanned }: { ctx: Ctx; scanned: boole
           </form>
         )}
       </div>
-
-      {step === "phone" && demo.length > 0 && (
-        <div className="panel-flat mt-4 p-4">
-          <div className="kicker">Demo numbers · tap to fill</div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {demo.map((d) => (
-              <button key={d.phone} type="button" className="chip" onClick={() => { setPhone(d.phone); setErr(null); }}>
-                {d.name} · {d.note}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-[12px] text-ink-3">Any number the owner has admitted also works. A new number joins as a new member.</p>
-        </div>
-      )}
     </div>
   );
 }
