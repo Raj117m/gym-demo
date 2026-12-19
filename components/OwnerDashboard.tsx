@@ -495,51 +495,6 @@ export default function OwnerDashboard({ ctx }: { ctx: Ctx }) {
             </Panel>
           </div>
 
-          <Panel
-            kicker="Paid, not yet with a trainer"
-            title="New sign-ups waiting"
-            right={signups.length > 0 ? <span className="tag tag-blue">{signups.length} waiting</span> : undefined}
-          >
-            {signups.length === 0 ? (
-              <Empty title="No sign-ups waiting" body="Every new member already has a trainer." />
-            ) : (
-              <div className="grid gap-3">
-                {signups.map((s) => (
-                  <div key={s.id} className="panel-flat grid gap-3 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                    <div className="flex items-center gap-3">
-                      <Initials name={s.name} />
-                      <div className="min-w-0">
-                        <div className="font-semibold">{s.name}</div>
-                        <div className="mono text-[12px] text-ink-3">
-                          {s.tier} · {fmtINR(PLAN_PRICES[s.tier].price)} ·{" "}
-                          {s.daysAgo === 0 ? "joined today" : `joined ${plural(s.daysAgo, "day")} ago`}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label htmlFor={`trainer-${s.id}`} className="sr-only">
-                        Trainer for {s.name}
-                      </label>
-                      <select
-                        id={`trainer-${s.id}`}
-                        className="input !w-auto min-w-[200px]"
-                        value={picks[s.id] ?? ""}
-                        onChange={(e) => setPicks((p) => ({ ...p, [s.id]: e.target.value }))}
-                      >
-                        <option value="">Choose trainer</option>
-                        {TRAINERS.map((t) => (
-                          <option key={t.id} value={t.id}>{t.name}</option>
-                        ))}
-                      </select>
-                      <button className="btn btn-primary" disabled={!picks[s.id]} onClick={() => assign(s.id, s.name)}>
-                        Assign
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Panel>
         </div>
       )}
 

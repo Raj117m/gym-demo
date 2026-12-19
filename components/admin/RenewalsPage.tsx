@@ -12,6 +12,7 @@ const DAY_MS = 86400000;
 
 export default function RenewalsPage() {
   const a = useAdmin();
+  const [more, setMore] = useState(false);
   const [win, setWin] = useState<Window>("all");
   const [offerId, setOfferId] = useState("");
   const [renewing, setRenewing] = useState<string | null | false>(false);
@@ -103,7 +104,7 @@ export default function RenewalsPage() {
         {list.length > 25 && <div className="border-t-[1.5px] border-dashed border-line-strong px-5 py-3 text-[13px] text-ink-2">Showing the first 25 of {list.length}.</div>}
       </Panel>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6">
         <Panel title="Pending payment reminders" kicker={`${pendingRows.length} member${pendingRows.length === 1 ? "" : "s"} owe ${fmtINR(v.pending)}`} flush>
           {pendingRows.length === 0 ? <p className="p-5 text-ink-2">Everyone is paid up.</p> : (
             <ul className="divide-y-[1.5px] divide-dashed divide-line-strong">
@@ -119,6 +120,11 @@ export default function RenewalsPage() {
           {pendingRows.length > 8 && <div className="border-t-[1.5px] border-dashed border-line-strong px-5 py-3 text-[13px] text-ink-2">+{pendingRows.length - 8} more on the Payments page</div>}
         </Panel>
 
+      </div>
+
+      <button className="btn" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Hide offers, packages and alerts" : "Offers, packages and alerts"}</button>
+      {more && (<>
+        <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Renewal offers" kicker="Discounts you can attach" flush>
           <ul className="divide-y-[1.5px] divide-dashed divide-line-strong">
             {v.offers.map((o) => (
@@ -148,7 +154,7 @@ export default function RenewalsPage() {
             <div><button className="btn btn-primary" onClick={createOffer}>Create offer</button></div>
           </div>
         </Panel>
-      </div>
+        </div>
 
       <Panel title="Membership packages" kicker="What you sell">
         <div className="grid gap-4 md:grid-cols-3">
@@ -191,6 +197,7 @@ export default function RenewalsPage() {
           </ul>
         )}
       </Panel>
+      </>)}
       {renewing !== false && <RenewDialog v={v} ctx={ctx} memberId={renewing ?? undefined} onClose={() => setRenewing(false)} onSaved={(pid) => { setRenewing(false); if (pid) setReceiptId(pid); }} />}
       {receiptId && <ReceiptDialog payment={v.payments.find((p) => p.id === receiptId)} v={v} onClose={() => setReceiptId(null)} />}
     </div>
