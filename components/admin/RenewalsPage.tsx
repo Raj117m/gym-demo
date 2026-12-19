@@ -70,6 +70,32 @@ export default function RenewalsPage() {
       </header>
 
 
+      <section className="grid gap-3" aria-label="Packages, offers and alerts">
+        <div className="grid grid-cols-3 gap-3">
+          {PACKAGES.map((p, i) => {
+            const n = v.rows.filter((r) => r.cycle.tier === p.tier && !r.expired).length;
+            return (
+              <div key={p.tier} className={`panel-flat p-3 ${i === 1 ? "!bg-yellow-bg" : ""}`}>
+                <div className="kicker">{p.tier}{i === 1 ? " · top" : ""}</div>
+                <div className="num text-[22px] sm:text-[28px]">{fmtINR(p.price)}</div>
+                <div className="text-[12px] text-ink-2">{n} active</div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="panel-flat flex flex-wrap items-center gap-2 p-3">
+          <span className="field-label !mb-0">Auto WhatsApp alerts</span>
+          <button className="chip" role="switch" aria-checked={ctx.store.autoAlerts} aria-pressed={ctx.store.autoAlerts} onClick={() => { setAutoAlerts(!ctx.store.autoAlerts); ran.current = false; toast(ctx.store.autoAlerts ? "Automatic alerts off." : "Automatic alerts on."); }}>{ctx.store.autoAlerts ? "On" : "Off"}</button>
+          <span className="text-[12px] text-ink-3">Expiring in 3 days or lapsed 7 days</span>
+        </div>
+        <div className="panel-flat flex flex-wrap items-center gap-2 p-3">
+          <span className="field-label !mb-0">Offers</span>
+          {v.offers.map((o) => (
+            <button key={o.id} className="chip" role="switch" aria-checked={o.active} aria-pressed={o.active} onClick={() => toggleOffer(o.id)}>{o.name} · {o.active ? "On" : "Off"}</button>
+          ))}
+        </div>
+      </section>
+
       <Panel title="Expiry list" kicker="Who needs a renewal" flush right={
         <div className="flex flex-wrap gap-2" role="group" aria-label="Expiry window">
           {([["expired", `Expired ${counts.expired}`], ["week", `Next 7 days ${counts.week}`], ["month", `Next 30 days ${counts.month}`], ["all", `Everyone ${v.rows.length}`]] as [Window, string][]).map(([k, l]) => (
@@ -122,7 +148,7 @@ export default function RenewalsPage() {
 
       </div>
 
-      <button className="btn" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Hide offers, packages and alerts" : "Offers, packages and alerts"}</button>
+      <button className="btn" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Hide offer form and alert log" : "Create an offer, alert log"}</button>
       {more && (<>
         <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Renewal offers" kicker="Discounts you can attach" flush>
@@ -155,25 +181,6 @@ export default function RenewalsPage() {
           </div>
         </Panel>
         </div>
-
-      <Panel title="Membership packages" kicker="What you sell">
-        <div className="grid gap-4 md:grid-cols-3">
-          {PACKAGES.map((p, i) => {
-            const n = v.rows.filter((r) => r.cycle.tier === p.tier && !r.expired).length;
-            return (
-              <div key={p.tier} className={`panel-flat p-5 ${i === 1 ? "!bg-yellow-bg" : ""}`}>
-                <div className="kicker">{p.days} days{i === 1 ? " · most chosen" : ""}</div>
-                <div className="display mt-1 text-[28px]">{p.tier}</div>
-                <div className="num mt-2 text-[34px]">{fmtINR(p.price)}</div>
-                <div className="text-[13px] text-ink-3">{fmtINR(Math.round(p.price / (p.days / 30)))} a month</div>
-                <ul className="mt-3 grid gap-1 text-[14px]">{p.perks.map((k) => <li key={k}>• {k}</li>)}</ul>
-                <div className="mt-3 text-[13px] text-ink-2">{n} active member{n === 1 ? "" : "s"}</div>
-              </div>
-            );
-          })}
-        </div>
-      </Panel>
-
 
       <Panel title="Automatic WhatsApp alerts" kicker="Expiry alerts" right={
         <button className="chip" role="switch" aria-checked={ctx.store.autoAlerts} aria-pressed={ctx.store.autoAlerts} onClick={() => { setAutoAlerts(!ctx.store.autoAlerts); ran.current = false; toast(ctx.store.autoAlerts ? "Automatic alerts off." : "Automatic alerts on."); }}>
